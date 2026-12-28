@@ -1,0 +1,28 @@
+# Static app + small backup API (~80–120 MB RAM total on a 1 GB Linode).
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../:/srv:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  api:
+    build: ../server
+    restart: unless-stopped
+    environment:
+      ROAMLEDGER_SECRET: ${ROAMLEDGER_SECRET:?Set ROAMLEDGER_SECRET in deploy/.env}
+    volumes:
+      - roamledger_data:/data
+
+volumes:
+  caddy_data:
+  caddy_config:
+  roamledger_data:

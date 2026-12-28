@@ -1,0 +1,28 @@
+# Replace example.com with your domain. Point DNS A/AAAA records to this Linode.
+# Email is optional but helps Let's Encrypt account recovery.
+{
+	email you@example.com
+}
+
+example.com {
+	root * /srv
+	encode gzip zstd
+
+	@static path *.css *.js *.wasm *.webmanifest /vendor/*
+	header @static Cache-Control "public, max-age=604800, immutable"
+
+	@sw path /sw.js
+	header @sw Cache-Control "no-cache"
+
+	header {
+		Strict-Transport-Security "max-age=31536000;"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	file_server
+}

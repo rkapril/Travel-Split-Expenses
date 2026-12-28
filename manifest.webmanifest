@@ -1,0 +1,17 @@
+﻿{
+  "name": "roamledger",
+  "short_name": "RoamLedger",
+  "description": "Offline-first travel expense ledger",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f1",
+  "theme_color": "#0d5c47",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

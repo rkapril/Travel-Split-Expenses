@@ -1,0 +1,33 @@
+# Public deploy without a domain — HTTP only on port 80.
+# Use only on a VPS you control; crew bookmarks http://YOUR_IP/
+{
+	auto_https off
+}
+
+:80 {
+	root * /srv
+	encode gzip
+
+	@static path *.css *.js *.wasm *.webmanifest /vendor/*
+	header @static Cache-Control "public, max-age=604800, immutable"
+
+	@sw path /sw.js
+	header @sw Cache-Control "no-cache"
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	# UI under https://…/trip/; browser calls /api/* on same host (Tailscale `/` → here).
+	route {
+		handle /api/* {
+			reverse_proxy api:8080
+		}
+		handle {
+			root * /srv
+			try_files {path} {path}/ /index.html
+			file_server
+		}
+	}
+}

@@ -1,0 +1,407 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d5c47">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="RoamLedger">
+  <title>RoamLedger | Travel spending</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%230d5c47' width='100' height='100' rx='22'/%3E%3Ctext x='50' y='68' text-anchor='middle' font-size='52' fill='white' font-family='Georgia,serif' font-style='italic'%3ER%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="RoamLedger home">
+      <span class="brand-mark">R</span>
+      <span>RoamLedger</span>
+    </a>
+    <div class="top-actions">
+      <button id="joinTripBtn" class="icon-btn" type="button" title="Join shared trip"># <span>Join</span></button>
+      <button id="newTripBtn" class="btn btn-primary" type="button">＋ New trip</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="emptyState" class="empty-state" hidden>
+      <div class="empty-art" aria-hidden="true">✈</div>
+      <p class="eyebrow">Your travel money, organized</p>
+      <h1>Start with a trip</h1>
+      <p>Create a trip, then <strong>share a crew code</strong> so every phone sees the same expenses when someone saves. (Needs the app on a server — not file-only mode.)</p>
+      <button class="btn btn-primary" id="emptyNewTrip" type="button">Create your first trip</button>
+      <p class="field-help" style="margin-top:14px">Already have a code? Tap <strong># Join</strong> in the header.</p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div id="groupShareBanner" class="group-banner" hidden aria-live="polite"></div>
+      <div class="trip-hero">
+        <div class="trip-heading">
+          <div>
+            <p class="eyebrow">Trip ledger</p>
+            <h1 id="tripTitle"></h1>
+            <div class="trip-sub" id="tripSubtitle"></div>
+          </div>
+          <div class="trip-controls">
+            <select id="tripSelect" aria-label="Choose trip"></select>
+            <button id="editTripBtn" class="btn btn-light" type="button">Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <article class="stat stat-highlight">
+          <div class="stat-label">Total spent</div>
+          <strong id="totalSpent">—</strong>
+          <div class="stat-note" id="expenseCount">No expenses yet</div>
+        </article>
+        <article class="stat stat-share">
+          <div class="stat-label">Your share</div>
+          <strong id="yourShare">—</strong>
+          <div class="stat-note">From recorded splits</div>
+        </article>
+        <article class="stat stat-budget" id="budgetStat">
+          <div class="stat-label">Budget left</div>
+          <strong id="budgetLeft">—</strong>
+          <div class="progress" aria-hidden="true"><i id="budgetProgress"></i></div>
+          <div class="stat-note" id="budgetCaption">Set a budget in trip settings</div>
+        </article>
+      </div>
+
+      <div class="content-grid">
+        <section class="card ledger-card">
+          <div class="section-head">
+            <div>
+              <h2>Expenses</h2>
+              <p id="expenseHint">Your trip spending</p>
+            </div>
+            <div class="head-actions">
+              <select id="filterCategory" aria-label="Filter category">
+                <option value="all">All categories</option>
+                <option>Food</option>
+                <option>Transport</option>
+                <option>Stay</option>
+                <option>Activities</option>
+                <option>Shopping</option>
+                <option>Other</option>
+              </select>
+              <button id="addMultipleBtn" class="btn btn-light" type="button">Add several</button>
+              <button id="addExpenseBtn" class="btn btn-primary" type="button">＋ Add</button>
+            </div>
+          </div>
+          <details class="day-breakdown" id="dayBreakdown" hidden>
+            <summary>Spending by day <span class="field-help">(trip total + each person&apos;s share)</span></summary>
+            <div id="dayBreakdownList" class="day-breakdown-list" role="list"></div>
+          </details>
+          <div id="expenseList" class="expense-list"></div>
+        </section>
+
+        <aside class="side-column">
+          <section class="card crew-card">
+            <div class="section-head">
+              <div>
+                <h2>Travel crew</h2>
+                <p id="crewCount"></p>
+              </div>
+              <button id="crewEditBtn" class="text-btn" type="button">Manage</button>
+            </div>
+            <div id="crewList" class="crew-list"></div>
+            <button type="button" id="quickAddCrewBtn" class="btn-add-traveler">＋ Add traveler</button>
+          </section>
+          <section class="card split-summary">
+            <div class="section-head">
+              <div>
+                <h2>Balances</h2>
+                <p>Who owes whom</p>
+              </div>
+            </div>
+            <div id="payerSummary"></div>
+          </section>
+          <div class="privacy-note">
+            <span aria-hidden="true">🔒</span>
+            <div>
+              <strong>Crew trip</strong>
+              <p>When this trip has a share code, saves go to the server and show on everyone’s phones. Without a code, data stays on this device only.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<button type="button" id="addExpenseFab" class="fab" aria-label="Add expense">＋</button>
+
+<div class="modal-backdrop" id="expenseModal" hidden>
+  <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">Expense</p>
+        <h2 id="expenseModalTitle">Add expense</h2>
+      </div>
+      <div class="modal-head-actions">
+        <button id="expenseSubmitTop" class="btn btn-primary" type="submit" form="expenseForm">Save</button>
+        <button class="close-btn" type="button" data-close="expenseModal" aria-label="Close">×</button>
+      </div>
+    </div>
+    <form id="expenseForm">
+      <div class="form-grid">
+        <label class="span-2">What was it?
+          <input id="expenseName" name="name" required maxlength="120" placeholder="Dinner, train, hotel…" autocomplete="off">
+        </label>
+        <label>Amount
+          <input id="expenseAmount" name="amount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+        </label>
+        <label>Currency
+          <select id="expenseCurrency" required></select>
+        </label>
+        <label>Conversion rate
+          <input id="expenseRate" type="number" min="0.0001" step="any" inputmode="decimal" value="1">
+          <span class="field-help" id="rateHelp">Settle-up conversion, if needed.</span>
+          <div id="rateManualBox" class="rate-manual-box" hidden>
+            <strong>Manual rate</strong>
+            <p>If online lookup is unavailable, check your bank or card app for <em>1 [expense currency] = ? [settle-up currency]</em> and enter it below. Or set <strong>Trip settings → Default rates</strong> once (e.g. <code>EUR 1.08</code>).</p>
+          </div>
+          <div class="rate-btn-row">
+            <button type="button" id="fetchRateBtn" class="btn btn-light rate-fetch-btn" hidden>Try online rate</button>
+            <button type="button" id="useTripRateBtn" class="btn btn-light rate-fetch-btn" hidden>Use trip default</button>
+          </div>
+        </label>
+        <label>Category
+          <select id="expenseCategory">
+            <option>Food</option>
+            <option>Transport</option>
+            <option>Stay</option>
+            <option>Activities</option>
+            <option>Shopping</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Paid by
+          <select id="expensePayer" required></select>
+        </label>
+        <label>Date
+          <input id="expenseDate" type="date" required>
+        </label>
+        <fieldset class="span-2 split-fieldset" id="splitFieldset">
+          <legend>Split with</legend>
+          <div id="participantChoices" class="participant-choices participant-scroll"></div>
+          <div id="splitCheck" class="split-summary" role="status"></div>
+          <details class="split-itemize" id="splitItemizeDetails">
+            <summary>Itemize (optional)</summary>
+            <p class="field-help split-itemize-hint">One row per dish or receipt line. Shared = who splits that amount.</p>
+            <div id="itemsSplitBlock" class="items-split-block">
+              <div id="manualSplitPanel" class="split-lines-shell"></div>
+              <div id="splitLineSummary" class="split-summary split-summary-lines" hidden></div>
+            </div>
+          </details>
+          <details class="split-more" id="splitMoreDetails">
+            <summary>More</summary>
+            <div id="perPersonSplitBlock" class="per-person-block" hidden>
+              <button type="button" id="divideCustomEquallyBtn" class="text-btn">Split total evenly</button>
+              <div id="customShares" class="custom-shares"></div>
+            </div>
+            <div class="split-more-actions">
+              <button type="button" id="togglePerPersonSplitBtn" class="btn btn-light btn-compact">Total per person</button>
+              <button type="button" id="payerOnlySplitBtn" class="btn btn-light btn-compact">Payer only</button>
+            </div>
+          </details>
+        </fieldset>
+        <label class="span-2">Note
+          <textarea id="expenseNote" rows="2" maxlength="500" placeholder="Optional details"></textarea>
+        </label>
+      </div>
+      <div class="receipt-area">
+        <div class="receipt-copy">
+          <strong>Receipt photo (optional)</strong>
+          <span>Keep the photo for reference — amounts are keyed in manually.</span>
+        </div>
+        <label class="btn btn-light file-label">Attach photo
+          <input id="receiptInput" type="file" accept="image/*" capture="environment">
+        </label>
+        <button type="button" id="removeReceiptBtn" class="text-btn" hidden>Remove</button>
+        <details class="ocr-details">
+          <summary>Try OCR (often inaccurate)</summary>
+          <button type="button" id="ocrBtn" class="btn btn-light" disabled>Read receipt</button>
+        </details>
+        <div id="receiptPreview" class="receipt-preview"></div>
+        <div id="ocrStatus" class="ocr-status" aria-live="polite"></div>
+        <div id="ocrItemsPanel" class="ocr-items-panel" hidden></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" data-close="expenseModal">Cancel</button>
+        <button id="saveExpenseBtn" class="btn btn-primary" type="submit">Save expense</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="batchExpenseModal" hidden>
+  <section class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="batchExpenseTitle">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">Quick entry</p>
+        <h2 id="batchExpenseTitle">Add several expenses</h2>
+      </div>
+      <button class="close-btn" type="button" data-close="batchExpenseModal" aria-label="Close">×</button>
+    </div>
+    <p class="sync-intro">Key in many lines in one go — each line becomes its own expense. Everyone on the trip can add as many expenses as they want. For this batch, date, who paid, and equal split apply to all lines below (use single <strong>Add</strong> if a line has a different payer or split).</p>
+    <form id="batchForm">
+      <div class="form-grid">
+        <label>Date<input id="batchDate" type="date" required></label>
+        <label>Category<select id="batchCategory"><option>Food</option><option>Transport</option><option>Stay</option><option>Activities</option><option>Shopping</option><option>Other</option></select></label>
+        <label>Paid by<select id="batchPayer" required></select></label>
+        <label>Currency<select id="batchCurrency" required></select></label>
+        <label class="span-2">Conversion rate<input id="batchRate" type="number" min="0.0001" step="any" value="1"><span class="field-help" id="batchRateHelp"></span></label>
+      </div>
+      <label class="span-2">Paste from notes <span class="field-help">One per line: <code>Dinner 45.50</code> or <code>12 Taxi</code></span>
+        <textarea id="batchPaste" rows="3" placeholder="Dinner 45.50&#10;Taxi 12&#10;Coffee 5.20"></textarea>
+      </label>
+      <button type="button" id="batchPasteBtn" class="btn btn-light">Fill rows from paste</button>
+      <div class="batch-rows-head"><strong>Lines</strong><button type="button" id="addBatchRowBtn" class="text-btn">＋ Another row</button></div>
+      <div id="batchRows" class="batch-rows"></div>
+      <div class="batch-totals">
+        <label>Receipt total <span class="field-help">optional — check your lines</span>
+          <input id="batchReceiptTotal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 128.50">
+        </label>
+        <p class="batch-lines-total" id="batchLinesTotal">Lines total: —</p>
+        <p class="batch-total-hint field-help" id="batchTotalHint" hidden></p>
+      </div>
+      <p class="field-help">Split equally between all travelers on this trip.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" data-close="batchExpenseModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save all</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="tripModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="tripModalTitle">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">Trip</p>
+        <h2 id="tripModalTitle">Create a trip</h2>
+      </div>
+      <div class="modal-head-actions">
+        <button id="tripSubmitTop" class="btn btn-primary" type="submit" form="tripForm">Save</button>
+        <button class="close-btn" type="button" data-close="tripModal" aria-label="Close">×</button>
+      </div>
+    </div>
+    <form id="tripForm">
+      <label>Trip name
+        <input id="tripNameInput" required maxlength="100" placeholder="Summer in Japan" autocomplete="off">
+      </label>
+      <div class="span-2 trip-crew-block">
+        <div class="trip-crew-block-head">
+          <span class="trip-crew-block-title">Travelers</span>
+          <span class="field-help">Tap <strong>Mark you</strong> for yourself on this phone.</span>
+        </div>
+        <div id="tripCrewEditor" class="trip-crew-list"></div>
+        <div class="trip-crew-add">
+          <input id="tripCrewAddInput" type="text" maxlength="60" placeholder="Name, then Add" autocomplete="name" enterkeyhint="done">
+          <button type="button" id="tripCrewAddBtn" class="btn btn-primary">Add</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label>Destination
+          <input id="tripDestinationInput" list="destinationChoices" maxlength="120" placeholder="Country or city">
+          <datalist id="destinationChoices">
+            <option value="Japan"><option value="South Korea"><option value="Taiwan">
+            <option value="Thailand"><option value="Singapore"><option value="Malaysia"><option value="Indonesia">
+            <option value="Philippines"><option value="India"><option value="Vietnam"><option value="Hong Kong">
+            <option value="Macau"><option value="Australia"><option value="New Zealand"><option value="United States">
+            <option value="Canada"><option value="Mexico"><option value="United Kingdom"><option value="France">
+            <option value="Germany"><option value="Italy"><option value="Spain"><option value="Portugal">
+            <option value="Netherlands"><option value="Ireland"><option value="Switzerland"><option value="Sweden">
+            <option value="Norway"><option value="Denmark"><option value="Poland"><option value="Czechia">
+            <option value="Hungary"><option value="Romania"><option value="Turkey"><option value="United Arab Emirates">
+            <option value="South Africa"><option value="Brazil"><option value="Argentina"><option value="Cambodia">
+            <option value="Laos"><option value="Egypt">
+          </datalist>
+        </label>
+        <label>Settle-up currency
+          <select id="tripCurrencyInput"></select>
+          <span class="field-help" id="destinationCurrencyHint">What everyone pays back in (e.g. SGD). Expenses abroad can stay in local currency.</span>
+        </label>
+        <label class="span-2">Default rates <span class="field-help">One line per currency: how much settle-up currency per 1 unit. Example: <code>EUR 1.08</code> means 1 EUR = 1.08 in settle-up currency. Used when online rate is unavailable.</span>
+          <textarea id="tripFxDefaultsInput" rows="3" placeholder="EUR 1.08&#10;USD 1.35"></textarea>
+        </label>
+        <label class="span-2">Budget <span class="field-help">Optional spending cap for this trip.</span>
+          <input id="tripBudgetInput" type="number" min="0" step="0.01" placeholder="0.00" inputmode="decimal">
+        </label>
+      </div>
+      <p id="tripShareNewHint" class="group-share-section field-help" hidden>Save the trip first, then open Settings again to share with your crew.</p>
+      <div class="group-share-section" id="tripGroupShareSection">
+        <strong>Share with everyone on the trip</strong>
+        <p class="field-help">Creates an 8-character code. Anyone with the code sees and edits the same ledger (needs internet; crew devices refresh every few seconds while open). Not for strangers—treat the code like a password.</p>
+        <div id="groupShareBlock" class="group-code-row" hidden>
+          <span>Trip code</span>
+          <code id="groupShareCode"></code>
+          <button type="button" id="copyJoinCodeBtn" class="text-btn">Copy</button>
+        </div>
+        <button type="button" id="enableGroupShareBtn" class="btn btn-light">Create share code</button>
+        <div id="groupSyncActions" class="group-sync-actions" hidden>
+          <button type="button" id="pullCrewBtn" class="btn btn-light">Reload from crew</button>
+          <button type="button" id="pushCrewBtn" class="btn btn-light">Save to crew now</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" data-close="tripModal">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save trip</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="addCrewModal" hidden>
+  <section class="modal modal-compact" role="dialog" aria-modal="true" aria-labelledby="addCrewModalTitle">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">Travel crew</p>
+        <h2 id="addCrewModalTitle">Add traveler</h2>
+      </div>
+      <button class="close-btn" type="button" data-close="addCrewModal" aria-label="Close">×</button>
+    </div>
+    <form id="addCrewForm">
+      <label>Name
+        <input id="quickCrewNameInput" required maxlength="60" placeholder="Kevin" autocomplete="name" enterkeyhint="done">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" data-close="addCrewModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="joinTripModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="joinTripModalTitle">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">Crew</p>
+        <h2 id="joinTripModalTitle">Join a shared trip</h2>
+      </div>
+      <button class="close-btn" type="button" data-close="joinTripModal" aria-label="Close">×</button>
+    </div>
+    <form id="joinTripForm">
+      <p class="sync-intro">Enter the code from whoever created the trip. You’ll see the same expenses and balances after a moment.</p>
+      <label>Trip code
+        <input id="joinCodeInput" required minlength="6" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="e.g. AB3K9P2L">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" data-close="joinTripModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Join trip</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="js/app/main.js?v=47"></script>
+</body>
+</html>

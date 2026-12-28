@@ -1,0 +1,11 @@
+# Use with: docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+services:
+  api:
+    environment:
+      ROAMLEDGER_ALLOW_INSECURE_SECRET: "1"
+  caddy:
+    ports:
+      - "8765:80"
+    volumes:
+      - ../:/srv:ro
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro

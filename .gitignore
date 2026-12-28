@@ -1,0 +1,39 @@
+# Secrets & local deploy config (never commit)
+deploy/.env
+deploy/deploy.local.ps1
+.env
+.env.local
+.env.*.local
+!.env.example
+!deploy/.env.example
+
+# SSH / TLS private material
+id_ed25519
+id_rsa
+id_*
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+.venv/
+venv/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Optional OCR assets (created by scripts/fetch-vendor.ps1 — do not commit)
+vendor/
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log

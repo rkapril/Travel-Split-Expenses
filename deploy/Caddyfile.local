@@ -1,0 +1,18 @@
+# Local testing only — HTTP on port 80 inside the container (mapped to 8765 on the host).
+{
+	auto_https off
+}
+
+:80 {
+	root * /srv
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	@sw path /sw.js
+	header @sw Cache-Control "no-cache"
+
+	file_server
+}
